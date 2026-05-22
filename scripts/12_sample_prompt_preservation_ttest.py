@@ -375,6 +375,7 @@ def main() -> None:
     parser.add_argument("--generator_config", default="configs/models/medgemma_real.yaml")
     parser.add_argument("--out_dir", default="outputs/prompt_preservation_sample")
     parser.add_argument("--sample_size", type=int, default=8)
+    parser.add_argument("--use_all_inference", action="store_true", help="split_csv의 inference set 전체를 사용한다. 이 옵션을 켜면 sample_size/abnormal_fraction은 무시된다.")
     parser.add_argument("--abnormal_fraction", type=float, default=0.5)
     parser.add_argument("--seed", type=int, default=13)
     parser.add_argument("--margin", type=float, default=0.05)
@@ -390,8 +391,14 @@ def main() -> None:
     else:
         df = pd.read_csv(args.data_csv)
 
-    sample = _select_sample(df, args.sample_size, args.abnormal_fraction, args.seed)
+    if args.use_all_inference:
+        sample = df.sample(frac=1.0, random_state=args.seed).reset_index(drop=True)
+        selection_mode = "all_inference"
+    else:
+        sample = _select_sample(df, args.sample_size, args.abnormal_fraction, args.seed)
+        selection_mode = "stratified_sample"
     sample.to_csv(Path(out_dir) / "sampled_uids.csv", index=False)
+    print(f"selection_mode={selection_mode}, n={len(sample)}", flush=True)
 
     cfg = load_yaml(args.generator_config)
     cfg["include_context_images"] = False
@@ -484,7 +491,8 @@ def main() -> None:
     )
     summary = {
         "n": len(base_scores),
-        "sample_size_requested": args.sample_size,
+        "selection_mode": selection_mode,
+        "sample_size_requested": "all_inference" if args.use_all_inference else args.sample_size,
         "seed": args.seed,
         "lesion_score_for_ttest": "per-sample abnormal-label F1 excluding No Finding",
         "paired_ttest_interpretation": "p>alpha means no statistically significant paired difference was detected in this pilot; it is not proof of equivalence.",

@@ -7,6 +7,7 @@ set -euo pipefail
 #
 # 자주 바꾸는 옵션:
 #   GPU_IDS=1,2,3,4,6 SAMPLE_SIZE=8 bash scripts/run_one_click_smoke_and_prompt_check.sh
+#   USE_FULL_INFERENCE=1 bash scripts/run_one_click_smoke_and_prompt_check.sh
 #   RUN_REAL_SMOKE=1 bash scripts/run_one_click_smoke_and_prompt_check.sh
 
 RUN_NAME="${RUN_NAME:-one_click_$(date +%Y%m%d_%H%M%S)}"
@@ -16,6 +17,7 @@ LLM_PY="${LLM_PY:-/root/miniconda3/envs/llm_rag/bin/python}"
 GPU_IDS="${GPU_IDS:-1,2,3,4,6}"
 CHEXBERT_GPU="${CHEXBERT_GPU:-1}"
 SAMPLE_SIZE="${SAMPLE_SIZE:-8}"
+USE_FULL_INFERENCE="${USE_FULL_INFERENCE:-0}"
 ABNORMAL_FRACTION="${ABNORMAL_FRACTION:-0.5}"
 MARGIN="${MARGIN:-0.05}"
 RUN_FAST_SMOKE="${RUN_FAST_SMOKE:-1}"
@@ -61,6 +63,7 @@ echo "RUN_NAME=${RUN_NAME}"
 echo "LOG_ROOT=${LOG_ROOT}"
 echo "GPU_IDS=${GPU_IDS}"
 echo "SAMPLE_SIZE=${SAMPLE_SIZE}"
+echo "USE_FULL_INFERENCE=${USE_FULL_INFERENCE}"
 echo "RUN_FAST_SMOKE=${RUN_FAST_SMOKE}"
 echo "RUN_PROMPT_PRESERVATION=${RUN_PROMPT_PRESERVATION}"
 echo "RUN_REAL_SMOKE=${RUN_REAL_SMOKE}"
@@ -123,17 +126,25 @@ run_step create_production_split \
   --out_dir "${PRODUCTION_SPLIT_DIR}"
 
 if [[ "${RUN_PROMPT_PRESERVATION}" == "1" ]]; then
+  PROMPT_ARGS=(
+    --split_csv "${PRODUCTION_SPLIT}"
+    --generator_config configs/models/medgemma_real.yaml
+    --out_dir "${PROMPT_OUT_DIR}"
+    --abnormal_fraction "${ABNORMAL_FRACTION}"
+    --margin "${MARGIN}"
+  )
+  if [[ "${USE_FULL_INFERENCE}" == "1" ]]; then
+    PROMPT_ARGS+=(--use_all_inference)
+  else
+    PROMPT_ARGS+=(--sample_size "${SAMPLE_SIZE}")
+  fi
+
   run_step prompt_preservation_sampling_ttest \
     env CUDA_VISIBLE_DEVICES="${GPU_IDS}" \
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
     PYTHONPATH=src \
     "${LLM_PY}" -u scripts/12_sample_prompt_preservation_ttest.py \
-    --split_csv "${PRODUCTION_SPLIT}" \
-    --generator_config configs/models/medgemma_real.yaml \
-    --out_dir "${PROMPT_OUT_DIR}" \
-    --sample_size "${SAMPLE_SIZE}" \
-    --abnormal_fraction "${ABNORMAL_FRACTION}" \
-    --margin "${MARGIN}"
+    "${PROMPT_ARGS[@]}"
 fi
 
 # Optional: current real smoke checks real MedGemma/BiomedCLIP wiring.
