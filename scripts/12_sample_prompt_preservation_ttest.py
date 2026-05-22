@@ -21,6 +21,7 @@ import base64
 import json
 import math
 import mimetypes
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -376,6 +377,10 @@ def main() -> None:
     parser.add_argument("--out_dir", default="outputs/prompt_preservation_sample")
     parser.add_argument("--sample_size", type=int, default=8)
     parser.add_argument("--use_all_inference", action="store_true", help="split_csv의 inference set 전체를 사용한다. 이 옵션을 켜면 sample_size/abnormal_fraction은 무시된다.")
+    parser.add_argument("--num_shards", type=int, default=1, help="전체 sample을 몇 개 shard로 나눌지 지정한다.")
+    parser.add_argument("--shard_index", type=int, default=0, help="현재 프로세스가 처리할 shard index. 0부터 시작한다.")
+    parser.add_argument("--skip_html", action="store_true", help="큰 full run에서는 HTML 생성을 생략한다.")
+    parser.add_argument("--max_html_items", type=int, default=80, help="HTML audit에 포함할 최대 item 수.")
     parser.add_argument("--abnormal_fraction", type=float, default=0.5)
     parser.add_argument("--seed", type=int, default=13)
     parser.add_argument("--margin", type=float, default=0.05)
@@ -397,13 +402,28 @@ def main() -> None:
     else:
         sample = _select_sample(df, args.sample_size, args.abnormal_fraction, args.seed)
         selection_mode = "stratified_sample"
+    if args.num_shards < 1:
+        raise ValueError("num_shards must be >= 1")
+    if args.shard_index < 0 or args.shard_index >= args.num_shards:
+        raise ValueError(f"shard_index must be in [0, {args.num_shards - 1}], got {args.shard_index}")
+    total_before_shard = len(sample)
+    if args.num_shards > 1:
+        sample = sample.iloc[args.shard_index::args.num_shards].reset_index(drop=True)
+        selection_mode = f"{selection_mode}_shard_{args.shard_index}_of_{args.num_shards}"
+
     sample.to_csv(Path(out_dir) / "sampled_uids.csv", index=False)
-    print(f"selection_mode={selection_mode}, n={len(sample)}", flush=True)
+    print(f"selection_mode={selection_mode}, n={len(sample)}, total_before_shard={total_before_shard}", flush=True)
 
     cfg = load_yaml(args.generator_config)
     cfg["include_context_images"] = False
     cfg["max_new_tokens"] = args.max_new_tokens
     cfg["temperature"] = 0.0
+    visible_gpus = [x.strip() for x in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",") if x.strip()]
+    if len(visible_gpus) == 1:
+        # Sharded data-parallel mode: each process sees exactly one physical GPU.
+        # Remove multi-GPU max_memory so the 4-bit model can occupy the single visible device.
+        cfg.pop("max_memory", None)
+        cfg["device_map"] = "auto"
     generator = MedGemmaGenerator(cfg)
 
     base_prompt = _make_prompt(BASE_STYLE)
@@ -492,6 +512,9 @@ def main() -> None:
     summary = {
         "n": len(base_scores),
         "selection_mode": selection_mode,
+        "total_before_shard": int(total_before_shard),
+        "num_shards": int(args.num_shards),
+        "shard_index": int(args.shard_index),
         "sample_size_requested": "all_inference" if args.use_all_inference else args.sample_size,
         "seed": args.seed,
         "lesion_score_for_ttest": "per-sample abnormal-label F1 excluding No Finding",
@@ -501,7 +524,8 @@ def main() -> None:
         "lesion_preservation_gate": gate,
     }
     (Path(out_dir) / "sample_metric_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-    _write_html(pred_rows, Path(out_dir) / "sample_audit.html")
+    if not args.skip_html:
+        _write_html(pred_rows[:args.max_html_items], Path(out_dir) / "sample_audit.html")
 
     print(json.dumps(summary, indent=2, ensure_ascii=False), flush=True)
     print(f"saved: {out_dir}", flush=True)
