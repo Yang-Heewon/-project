@@ -1,0 +1,35 @@
+pipeline_name: indiana_readme_smoke
+output_dir: outputs/readme_smoke
+
+dataset:
+  adapter: indiana
+  config: configs/data/indiana.yaml
+  output_dir: outputs/readme_smoke/preprocessed
+
+split:
+  config: configs/split/stratified_70_30.yaml
+  output_dir: outputs/readme_smoke/splits
+  seeds: [0]
+
+retrieval:
+  config: configs/retrieval/mesh_problem_oracle.yaml
+  output_dir: outputs/readme_smoke/rag_db
+  overrides:
+    max_support_samples: 200
+
+experiment:
+  experiment_name: indiana_readme_smoke_rag_vs_no_rag
+  generator_config: configs/models/medgemma_placeholder.yaml
+  retrieval_config: configs/retrieval/mesh_problem_oracle.yaml
+  output_dir: outputs/readme_smoke/final_rag_vs_no_rag
+  style_profile_path: configs/prompts/common_baseline_rag_style_profile.txt
+  prompt_version: readme_smoke_mesh_problem_oracle_v1
+  rag_mode: related
+  top_k: 3
+  seed: 0
+  max_inference_samples: 2
+
+comparison:
+  output_dir: outputs/readme_smoke/comparison
+  labeler_backend: keyword_fallback
+  uncertain_policy: u_one

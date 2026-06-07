@@ -2,9 +2,9 @@ retrieval_name: cxrclip_precomputed
 retrieval_backend: cxrclip_precomputed
 related_backend: cxrclip_precomputed
 
-database_path: /root/cxr-clip/rag_database_cxr-clip.pkl
-query_path: /root/cxr-clip/rag_test_query_cxr-clip.pkl
-image_root: /root/data/images/images_normalized
+database_path: data/cxrclip/rag_database_cxr-clip.pkl
+query_path: data/cxrclip/rag_test_query_cxr-clip.pkl
+image_root: data/indiana/images/images_normalized
 embedding_column: embedding_vector
 top_k: 5
 

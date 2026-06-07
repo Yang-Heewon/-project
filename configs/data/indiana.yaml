@@ -1,0 +1,34 @@
+# Indiana University Chest X-ray dataset 설정
+dataset_name: indiana_cxr
+
+# scripts/00_prepare_indiana_dataset.py가 만드는 repo-local 기본 경로
+image_root: data/indiana/images/images_normalized
+report_csv: data/indiana/label/indiana_reports.csv
+
+# Kaggle IU 데이터셋에 projection metadata가 별도로 있을 경우 optional로 지정한다.
+# 없으면 image filename / CSV image column 기반 heuristic으로 frontal/lateral을 추론한다.
+projection_metadata_path: data/indiana/label/indiana_projections.csv
+
+# frontal + lateral pair가 모두 있는 uid만 사용
+require_frontal_lateral_pair: true
+
+# Labeling policy
+primary_label_source: impression
+secondary_label_source: findings_plus_impression
+auxiliary_audit_source: mesh_plus_problems
+
+# CheXbert checkpoint는 환경마다 다를 수 있으므로 optional.
+# 실제 CheXbert 설치/체크포인트가 준비되면 이 경로를 채운다.
+chexbert_checkpoint_path: null
+
+# u_one: uncertain을 positive로 처리한다.
+# 단 raw uncertain label은 chexbert_labels_raw에 항상 저장한다.
+uncertain_policy: u_one
+save_raw_uncertain: true
+
+# CheXbert가 아직 준비되지 않은 서버에서도 pipeline 구조를 테스트할 수 있도록 fallback을 제공한다.
+# production에서는 반드시 chexbert를 사용하는 것을 권장한다.
+labeler_backend: keyword_fallback   # options: chexbert, keyword_fallback
+
+# 전처리 산출물 위치
+output_dir: outputs/preprocessed

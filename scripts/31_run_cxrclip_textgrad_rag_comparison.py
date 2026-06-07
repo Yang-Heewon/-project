@@ -37,7 +37,7 @@ def main() -> None:
         {
             "database_path": cfg["database_path"],
             "query_path": cfg["query_path"],
-            "image_root": cfg.get("image_root", "/root/data/images/images_normalized"),
+            "image_root": cfg.get("image_root", "data/indiana/images/images_normalized"),
             "output_dir": cfg.get("cxrclip_split_output_dir", "outputs/cxrclip_precomputed"),
             "output_csv": cfg.get("split_csv", "outputs/cxrclip_precomputed/split_seed_0.csv"),
         }

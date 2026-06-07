@@ -30,10 +30,24 @@ export PYTHONPATH=src
 기본 config가 기대하는 경로:
 
 ```text
-/root/data/images/images_normalized
-/root/data/label/indiana_reports.csv
-/root/cxr-clip/rag_database_cxr-clip.pkl
-/root/cxr-clip/rag_test_query_cxr-clip.pkl
+data/indiana/images/images_normalized
+data/indiana/label/indiana_reports.csv
+data/cxrclip/rag_database_cxr-clip.pkl
+data/cxrclip/rag_test_query_cxr-clip.pkl
+```
+
+Indiana 예제 데이터는 다음 명령으로 받을 수 있다.
+
+```bash
+python scripts/00_prepare_indiana_dataset.py --dataset-root data/indiana
+```
+
+수동 zip이 있으면:
+
+```bash
+python scripts/00_prepare_indiana_dataset.py \
+  --dataset-root data/indiana \
+  --zip-path /path/to/chest-xrays-indiana-university.zip
 ```
 
 GitHub에는 raw data, generated outputs, pickle DB, model checkpoint를 올리지 않는다.
@@ -71,6 +85,7 @@ outputs/production/preprocessed/indiana_paired_samples_chexbert.csv
 ## 6. Quick Import/Test Check
 
 ```bash
+bash scripts/run_readme_smoke_pipeline.sh
 python -m compileall -q scripts src tests
 pytest
 ```

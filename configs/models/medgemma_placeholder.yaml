@@ -1,0 +1,17 @@
+model_role: generator
+model_name: medgemma_placeholder
+model_name_or_path: google/medgemma-4b-it
+
+# CPU-safe wiring check. This does not load model weights and must not be used
+# for scientific claims.
+backend: placeholder
+device: cpu
+
+max_new_tokens: 128
+temperature: 0.0
+top_p: 1.0
+
+system_prompt: You are an expert radiologist. Return only valid JSON that matches the requested schema.
+include_context_images: false
+context_image_policy: frontal
+max_context_images: 0

@@ -56,7 +56,7 @@ class CXRClipPrecomputedRetriever:
         self.queries = queries.reset_index(drop=True)
         self.config = config
         self.embedding_column = config.get("embedding_column", "embedding_vector")
-        self.image_root = Path(config.get("image_root", "/root/data/images/images_normalized"))
+        self.image_root = Path(config.get("image_root", "data/indiana/images/images_normalized"))
         self.unique_uids = bool(config.get("unique_uids", True))
         self.exclude_same_uid = bool(config.get("exclude_same_uid", True))
         self.query_view_policy = str(config.get("query_view_policy", "frontal_then_mean")).lower()

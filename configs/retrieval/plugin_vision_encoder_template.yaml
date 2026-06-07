@@ -1,0 +1,23 @@
+retrieval_name: plugin_vision_encoder
+retrieval_backend: embedding
+related_backend: embedding
+metadata_only: false
+
+# Implement BaseVisionEncoder and point this to your class.
+# Example: my_project.encoders.CXRClipEncoder
+vision_encoder_class: null
+vision_encoder_name: my_cxr_encoder
+
+top_k: 5
+batch_size: 32
+text_batch_size: 64
+
+# For no-leakage retrieval, keep query_text_source/query_label_source as none.
+# For internal ablations, you may enable impression or gt_chexbert explicitly.
+query_text_source: none
+query_label_source: none
+w_img: 1.0
+w_text: 0.0
+w_label: 0.0
+
+output_dir: outputs/rag_plugin_encoder

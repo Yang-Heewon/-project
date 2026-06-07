@@ -22,7 +22,7 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from vision_rag_cxr.models.qwen_critic import QwenCritic
+from vision_rag_cxr.models.critic_factory import build_critic
 from vision_rag_cxr.prompting.prompt_templates import BASE_STYLE_PROFILE
 from vision_rag_cxr.utils.io import ensure_dir, load_yaml
 
@@ -158,7 +158,7 @@ def main() -> None:
     (Path(out_dir) / "critic_input.json").write_text(json.dumps(critic_input, indent=2, ensure_ascii=False), encoding="utf-8")
 
     cfg = load_yaml(args.critic_config)
-    critic = QwenCritic(cfg)
+    critic = build_critic(cfg)
     critique_bundle = [json.dumps({"failure_cases": failure_cases}, ensure_ascii=False)]
     revised_raw = critic.rewrite_style_profile(current_style, critique_bundle, metric_summary)
     revised = _extract_style_profile(revised_raw)

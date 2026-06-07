@@ -19,7 +19,7 @@ logs/
 _trash_cleanup_*/
 
 # Large local data / model weights
-data/
+/data/
 checkpoints/
 *.pkl
 *.pt

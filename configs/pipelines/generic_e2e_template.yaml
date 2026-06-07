@@ -1,0 +1,36 @@
+pipeline_name: my_cxr_vision_rag
+output_dir: outputs/my_cxr_vision_rag
+
+dataset:
+  adapter: generic_csv
+  config: configs/data/generic_cxr_template.yaml
+  output_dir: outputs/my_cxr_vision_rag/preprocessed
+
+split:
+  config: configs/split/stratified_70_30.yaml
+  output_dir: outputs/my_cxr_vision_rag/splits
+  seeds: [0]
+
+retrieval:
+  # Starts runnable with deterministic dummy_hash. For real retrieval, switch to
+  # plugin_vision_encoder_template.yaml and set vision_encoder_class.
+  config: configs/retrieval/dummy_hash_smoke.yaml
+  output_dir: outputs/my_cxr_vision_rag/rag_db
+
+experiment:
+  experiment_name: my_cxr_rag_vs_no_rag
+  # For production, copy medgemma_real.yaml or provide generator_class.
+  generator_config: configs/models/medgemma_placeholder.yaml
+  retrieval_config: configs/retrieval/dummy_hash_smoke.yaml
+  output_dir: outputs/my_cxr_vision_rag/final_rag_vs_no_rag
+  style_profile_path: configs/prompts/textgrad_full_inference_best_style_profile.txt
+  prompt_version: my_cxr_plugplay_v1
+  rag_mode: related
+  top_k: 5
+  seed: 0
+  max_inference_samples: null
+
+comparison:
+  output_dir: outputs/my_cxr_vision_rag/comparison
+  labeler_backend: keyword_fallback
+  uncertain_policy: u_one

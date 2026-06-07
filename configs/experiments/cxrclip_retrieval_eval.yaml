@@ -1,8 +1,8 @@
 experiment_name: cxrclip_retrieval_eval
 
-# Root-level copy requested for the CXR-CLIP RAG database.
-database_path: /root/cxr-clip/rag_database_cxr-clip.pkl
-query_path: /root/cxr-clip/rag_test_query_cxr-clip.pkl
+# Put the precomputed CXR-CLIP pickle files here.
+database_path: data/cxrclip/rag_database_cxr-clip.pkl
+query_path: data/cxrclip/rag_test_query_cxr-clip.pkl
 
 output_dir: outputs/cxrclip_retrieval_eval
 embedding_column: embedding_vector

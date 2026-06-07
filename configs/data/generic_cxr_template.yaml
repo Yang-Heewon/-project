@@ -1,0 +1,34 @@
+dataset_name: my_cxr_dataset
+adapter: generic_csv
+
+# A CSV with at least uid + frontal image path + report text/impression.
+source_csv: data/my_dataset/reports.csv
+image_root: data/my_dataset/images
+output_dir: outputs/my_dataset/preprocessed
+
+column_mapping:
+  uid: uid
+  frontal_path: frontal_path
+  lateral_path: lateral_path
+  findings: findings
+  impression: impression
+  report_text: report_text
+  mesh: mesh
+  problems: problems
+  indication: indication
+  comparison: comparison
+  image_description: image_description
+
+# If your CSV already has CheXbert-style JSON labels, map it here:
+#   chexbert_labels_binary: chexbert_labels_binary
+#
+# If it has one binary column per label, set label_columns instead:
+# label_columns:
+#   Atelectasis: atelectasis
+#   Cardiomegaly: cardiomegaly
+
+label_text_source: findings_plus_impression
+labeler_backend: keyword_fallback
+chexbert_checkpoint_path: null
+uncertain_policy: u_one
+require_image_paths: true

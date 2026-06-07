@@ -12,6 +12,7 @@ import hashlib
 import numpy as np
 
 from vision_rag_cxr.models.base import BaseVisionEncoder
+from vision_rag_cxr.utils.plugins import instantiate_from_config
 
 
 class DummyHashEncoder(BaseVisionEncoder):
@@ -42,6 +43,10 @@ class DummyHashEncoder(BaseVisionEncoder):
 
 
 def build_vision_encoder(config: dict) -> BaseVisionEncoder:
+    plugin = instantiate_from_config(config, "vision_encoder_class")
+    if plugin is not None:
+        return plugin
+
     name = config.get("vision_encoder_name", "dummy_hash").lower()
     if name == "dummy_hash":
         return DummyHashEncoder(config)

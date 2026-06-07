@@ -1,0 +1,18 @@
+retrieval_name: dummy_hash_smoke
+retrieval_backend: embedding
+related_backend: embedding
+metadata_only: false
+
+# Deterministic wiring-only encoder. Replace with vision_encoder_class or a real
+# built-in adapter before making retrieval-quality claims.
+vision_encoder_name: dummy_hash
+embedding_dim: 384
+
+top_k: 5
+query_text_source: impression
+query_label_source: gt_chexbert
+w_img: 0.5
+w_text: 0.3
+w_label: 0.2
+
+output_dir: outputs/rag_dummy_hash

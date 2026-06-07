@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vision-rag-cxr"
 version = "0.1.0"
-description = "Curated MedGemma Vision-RAG experiments for Indiana University chest X-rays"
+description = "Plug-and-play Vision-RAG framework for chest X-ray impression generation"
 requires-python = ">=3.10"
 dependencies = []
 
