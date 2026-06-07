@@ -1,0 +1,10 @@
+model_role: generator
+model_name: plugin_keyword_generator
+generator_class: examples.plugins.simple_components.PluginKeywordGenerator
+
+# Smoke-test generator. It proves generator_class swapping works, but it is not
+# a clinical VLM.
+backend: plugin_smoke
+include_context_images: false
+max_new_tokens: 128
+temperature: 0.0

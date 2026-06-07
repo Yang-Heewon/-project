@@ -1,0 +1,33 @@
+{
+  "dataset": "dnamodel/xraydar-multimodal",
+  "purpose": "real external dataset and plugin component smoke validation",
+  "downloaded_rows": 24,
+  "split": {
+    "support": 16,
+    "inference": 8
+  },
+  "generation": {
+    "max_inference_samples": 3,
+    "prediction_rows": 6,
+    "conditions": [
+      "no_rag",
+      "vision_rag"
+    ],
+    "vision_rag_mean_retrieved_k": 3.0
+  },
+  "plugins": {
+    "vision_encoder_class": "examples.plugins.simple_components.PluginHashVisionEncoder",
+    "vision_encoder_name": "plugin_hash_encoder",
+    "generator_class": "examples.plugins.simple_components.PluginKeywordGenerator",
+    "generator_model_name": "plugin_keyword_generator",
+    "critic_class": "examples.plugins.simple_components.PluginStyleCritic"
+  },
+  "outputs_checked": [
+    "outputs/xraydar_plugin_smoke/preprocessed/canonical_samples.csv",
+    "outputs/xraydar_plugin_smoke/rag_db/db_summary.md",
+    "outputs/xraydar_plugin_smoke/final_rag_vs_no_rag/predictions.csv",
+    "outputs/xraydar_plugin_smoke/comparison/metrics_by_condition.csv",
+    "outputs/plugin_critic_smoke/rewrite/optimized_style_profile.txt"
+  ],
+  "clinical_claim": "none; smoke validation only"
+}

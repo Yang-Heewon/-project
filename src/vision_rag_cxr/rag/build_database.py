@@ -129,6 +129,12 @@ def build_support_database(split_csv: str, config: dict) -> None:
         metadata_path = csv_path
     meta.head(50).to_csv(Path(out_dir) / "support_metadata_preview.csv", index=False)
 
+    retrieval_backend = str(config.get("retrieval_backend", config.get("retrieval_name", ""))).lower()
+    if retrieval_backend in {"mesh_problem", "mesh_problem_oracle", "mesh", "problems"}:
+        retrieval_note = "For mesh_problem_oracle retrieval, query MeSH/Problems are used only as a controlled upper-bound experiment, not as final no-leakage Vision-RAG."
+    else:
+        retrieval_note = "For embedding retrieval, leakage depends on the configured query sources. Keep query_text_source/query_label_source as none for image-only no-leakage retrieval."
+
     summary = [
         "# Support RAG DB summary",
         "",
@@ -139,6 +145,6 @@ def build_support_database(split_csv: str, config: dict) -> None:
         f"- metadata_path: {metadata_path}",
         "",
         "## Leakage note",
-        "For mesh_problem_oracle retrieval, query MeSH/Problems are used only as a controlled upper-bound experiment, not as final no-leakage Vision-RAG.",
+        retrieval_note,
     ]
     (Path(out_dir) / "db_summary.md").write_text("\n".join(summary), encoding="utf-8")

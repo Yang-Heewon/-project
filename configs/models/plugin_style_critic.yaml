@@ -1,0 +1,9 @@
+model_role: critic
+model_name: plugin_style_critic
+critic_class: examples.plugins.simple_components.PluginStyleCritic
+
+# Smoke-test critic. It proves critic_class swapping works for TextGrad-style
+# prompt rewriting, but it is not a production LLM.
+serve_backend: plugin_smoke
+max_new_tokens: 128
+temperature: 0.0

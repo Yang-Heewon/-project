@@ -98,7 +98,54 @@ python scripts/run_plugplay_e2e.py \
   --max-inference-samples 2
 ```
 
-## 3. 다른 데이터셋 붙이기
+## 3. X-Raydar 실제 Plug-In 검증
+
+Indiana에 고정된 코드가 아닌지 확인하기 위해 공개 Hugging Face 데이터셋
+`dnamodel/xraydar-multimodal`로도 smoke를 돌렸다. X-Raydar는 frontal CXR PNG,
+원본 radiology report text, label/bbox annotation을 포함한다. 라이선스는 academic research
+and non-commercial evaluation이므로 재사용 전 dataset card를 확인한다.
+
+```bash
+MAX_SAMPLES=24 MAX_INFERENCE_SAMPLES=3 \
+bash scripts/run_xraydar_plugin_smoke.sh
+```
+
+이 실행은 다음을 검증한다.
+
+```text
+data adapter: configs/data/xraydar_sample.yaml
+vision encoder plugin: examples.plugins.simple_components.PluginHashVisionEncoder
+generator plugin: examples.plugins.simple_components.PluginKeywordGenerator
+pipeline config: configs/pipelines/xraydar_plugin_smoke.yaml
+```
+
+현재 repo에서 확인한 결과:
+
+```text
+downloaded rows: 24
+split: support=16, inference=8
+generated rows: 6
+conditions: no_rag, vision_rag
+vision_rag retrieved_k: 3
+vision_encoder_name: plugin_hash_encoder
+generator model_name: plugin_keyword_generator
+```
+
+TextGrad critic plugin 검증:
+
+```bash
+python scripts/33_verify_plugin_critic_smoke.py \
+  --critic-config configs/models/plugin_style_critic.yaml \
+  --out-dir outputs/plugin_critic_smoke
+```
+
+사용된 critic:
+
+```text
+examples.plugins.simple_components.PluginStyleCritic
+```
+
+## 4. 다른 데이터셋 붙이기
 
 template 복사:
 
@@ -138,7 +185,7 @@ python scripts/run_plugplay_e2e.py --config configs/pipelines/my_dataset_e2e.yam
 template은 바로 실행되도록 `dummy_hash_smoke`와 `medgemma_placeholder`로 시작한다.
 실제 성능 실험에서는 retrieval/generator config를 실제 모델로 교체한다.
 
-## 4. Vision Encoder 교체
+## 5. Vision Encoder 교체
 
 `BaseVisionEncoder`를 구현하고 config에 class path를 적는다.
 
@@ -166,7 +213,7 @@ metadata_only: false
 configs/retrieval/plugin_vision_encoder_template.yaml
 ```
 
-## 5. Generator VLM 교체
+## 6. Generator VLM 교체
 
 `BaseGenerator`를 구현하고 config에 class path를 적는다.
 
@@ -182,7 +229,7 @@ configs/models/medgemma_real.yaml
 configs/models/medgemma_placeholder.yaml
 ```
 
-## 6. TextGrad Critic 교체
+## 7. TextGrad Critic 교체
 
 `BaseCritic`을 구현하고 config에 class path를 적는다.
 
@@ -197,7 +244,7 @@ model_name: my_critic
 configs/models/qwen35_9b_critic.yaml
 ```
 
-## 7. Production Indiana 경로
+## 8. Production Indiana 경로
 
 전처리:
 
@@ -257,7 +304,7 @@ python scripts/31_run_cxrclip_textgrad_rag_comparison.py \
   --config configs/experiments/cxrclip_textgrad_rag_vs_no_rag.yaml
 ```
 
-## 8. 주의점
+## 9. 주의점
 
 - Indiana에는 official bbox GT가 없으므로 localization 결과는 human audit 후보로 해석한다.
 - MeSH/Problems retrieval은 query metadata를 쓰는 oracle upper-bound다.

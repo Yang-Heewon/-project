@@ -1,0 +1,17 @@
+retrieval_name: plugin_hash_encoder_smoke
+retrieval_backend: embedding
+related_backend: embedding
+metadata_only: false
+
+vision_encoder_class: examples.plugins.simple_components.PluginHashVisionEncoder
+vision_encoder_name: plugin_hash_encoder
+embedding_dim: 64
+
+top_k: 3
+query_text_source: none
+query_label_source: none
+w_img: 1.0
+w_text: 0.0
+w_label: 0.0
+
+output_dir: outputs/xraydar_plugin_smoke/rag_db

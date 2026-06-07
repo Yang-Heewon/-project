@@ -169,7 +169,10 @@ def main() -> None:
     stages = _stage_list(args.stages)
 
     state: dict[str, Any] = {"config": args.config, "stages": stages, "output_dir": str(output_dir)}
-    data_csv = Path(cfg.get("dataset", {}).get("prepared_csv", output_dir / "preprocessed" / "indiana_paired_samples.csv"))
+    dataset_cfg = cfg.get("dataset", {})
+    adapter = str(dataset_cfg.get("adapter", "indiana")).lower()
+    default_preprocessed_name = "canonical_samples.csv" if adapter in {"generic_csv", "generic", "canonical_builder"} else "indiana_paired_samples.csv"
+    data_csv = Path(dataset_cfg.get("prepared_csv", output_dir / "preprocessed" / default_preprocessed_name))
     split_csv = Path(cfg.get("split", {}).get("split_csv", output_dir / "splits" / "split_seed_0.csv"))
     rag_dir = Path(cfg.get("retrieval", {}).get("output_dir", output_dir / "rag_db"))
     predictions_csv = Path(cfg.get("experiment", {}).get("predictions_csv", output_dir / "final_rag_vs_no_rag" / "predictions.csv"))

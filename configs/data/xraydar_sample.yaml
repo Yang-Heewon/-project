@@ -1,0 +1,22 @@
+dataset_name: xraydar_sample
+adapter: generic_csv
+
+source_csv: data/xraydar_sample/label/xraydar_reports.csv
+image_root: data/xraydar_sample/images
+output_dir: outputs/xraydar_plugin_smoke/preprocessed
+
+column_mapping:
+  uid: uid
+  frontal_path: frontal_path
+  findings: findings
+  impression: impression
+  report_text: report_text
+  mesh: mesh
+  problems: problems
+  image_description: image_description
+
+label_text_source: findings_plus_impression
+labeler_backend: keyword_fallback
+chexbert_checkpoint_path: null
+uncertain_policy: u_one
+require_image_paths: true

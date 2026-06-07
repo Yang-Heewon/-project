@@ -119,6 +119,62 @@ python scripts/run_plugplay_e2e.py \
   --max-inference-samples 2
 ```
 
+## Real Plug-In Validation: X-Raydar
+
+To verify that the framework is not hard-coded to Indiana, this repository also
+includes a second runnable smoke path using the public
+`dnamodel/xraydar-multimodal` dataset. X-Raydar provides frontal CXR PNG images
+with original radiology report text and annotations. The dataset is for academic
+research and non-commercial evaluation; check the dataset card before reuse.
+
+Run:
+
+```bash
+MAX_SAMPLES=24 MAX_INFERENCE_SAMPLES=3 \
+bash scripts/run_xraydar_plugin_smoke.sh
+```
+
+This command:
+
+1. Downloads `annotations.jsonl` and 24 PNG images from X-Raydar into
+   `data/xraydar_sample`.
+2. Converts them with the generic CSV adapter.
+3. Builds a RAG support DB using an external class-path vision encoder:
+   `examples.plugins.simple_components.PluginHashVisionEncoder`.
+4. Generates paired `no_rag` and `vision_rag` rows using an external class-path
+   generator:
+   `examples.plugins.simple_components.PluginKeywordGenerator`.
+5. Writes paired comparison metrics.
+
+The validation run in this repo produced:
+
+```text
+downloaded rows: 24
+split: support=16, inference=8
+generated rows: 6
+conditions: no_rag, vision_rag
+vision_rag retrieved_k: 3
+vision_encoder_name: plugin_hash_encoder
+generator model_name: plugin_keyword_generator
+```
+
+TextGrad critic class-path loading is verified separately:
+
+```bash
+python scripts/33_verify_plugin_critic_smoke.py \
+  --critic-config configs/models/plugin_style_critic.yaml \
+  --out-dir outputs/plugin_critic_smoke
+```
+
+This uses:
+
+```text
+examples.plugins.simple_components.PluginStyleCritic
+```
+
+These plug-in components are deliberately tiny smoke models. They prove that
+dataset/model swapping works; they are not clinical VLMs or retrieval models.
+
 ## Canonical Dataset Contract
 
 Every dataset adapter must output a CSV with at least:
@@ -376,10 +432,13 @@ configs/data/                 dataset adapters and templates
 configs/models/               generator and critic configs
 configs/pipelines/            E2E pipeline configs
 configs/retrieval/            metadata, embedding, CXR-CLIP retrieval configs
+examples/plugins/             external class-path plug-in examples
 docs/                         Korean guides and retained result summaries
 docs/results/                 small final result tables/figures/HTML
 scripts/00_*                  dataset preparation
 scripts/run_plugplay_e2e.py   config-driven E2E orchestrator
+scripts/run_xraydar_plugin_smoke.sh
+                               external dataset + plug-in validation wrapper
 scripts/01-32                 retained experiment utilities
 src/vision_rag_cxr/           package code and plug-in interfaces
 tests/                        lightweight unit tests

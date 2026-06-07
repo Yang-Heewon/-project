@@ -1,0 +1,33 @@
+pipeline_name: xraydar_plugin_smoke
+output_dir: outputs/xraydar_plugin_smoke
+
+dataset:
+  adapter: generic_csv
+  config: configs/data/xraydar_sample.yaml
+  output_dir: outputs/xraydar_plugin_smoke/preprocessed
+
+split:
+  config: configs/split/stratified_70_30.yaml
+  output_dir: outputs/xraydar_plugin_smoke/splits
+  seeds: [0]
+
+retrieval:
+  config: configs/retrieval/plugin_hash_encoder.yaml
+  output_dir: outputs/xraydar_plugin_smoke/rag_db
+
+experiment:
+  experiment_name: xraydar_plugin_smoke_rag_vs_no_rag
+  generator_config: configs/models/plugin_keyword_generator.yaml
+  retrieval_config: configs/retrieval/plugin_hash_encoder.yaml
+  output_dir: outputs/xraydar_plugin_smoke/final_rag_vs_no_rag
+  style_profile_path: configs/prompts/common_baseline_rag_style_profile.txt
+  prompt_version: xraydar_plugin_smoke_v1
+  rag_mode: related
+  top_k: 3
+  seed: 0
+  max_inference_samples: 3
+
+comparison:
+  output_dir: outputs/xraydar_plugin_smoke/comparison
+  labeler_backend: keyword_fallback
+  uncertain_policy: u_one

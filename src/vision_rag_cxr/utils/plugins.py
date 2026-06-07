@@ -8,6 +8,8 @@ The object is expected to implement the matching base interface.
 from __future__ import annotations
 
 import importlib
+import sys
+from pathlib import Path
 from typing import Any
 
 
@@ -16,6 +18,10 @@ def load_object(dotted_path: str) -> Any:
     path = str(dotted_path or "").strip()
     if not path:
         raise ValueError("Empty plugin class path.")
+
+    cwd = str(Path.cwd())
+    if cwd not in sys.path:
+        sys.path.insert(0, cwd)
 
     if ":" in path:
         module_name, object_name = path.split(":", 1)
