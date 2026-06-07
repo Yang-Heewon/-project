@@ -9,13 +9,14 @@ from tqdm import tqdm
 
 from vision_rag_cxr.experiments.experiment_base import ExperimentBase
 from vision_rag_cxr.models.vlm_generator import build_generator
-from vision_rag_cxr.prompting.prompt_templates import BASE_STYLE_PROFILE, LOCALIZATION_PROMPT
+from vision_rag_cxr.prompting.prompt_templates import BASE_STYLE_PROFILE, LOCALIZATION_PROMPT, RAG_EXAMPLE_RULES
 from vision_rag_cxr.rag.prompt_context_builder import build_context_examples_text
 from vision_rag_cxr.rag.retriever_factory import build_retriever_for_experiment
 
 
 def _style_profile_from_config(config: dict) -> str:
-    path = config.get("optimized_style_profile_path")
+    """명시적 common prompt를 우선 사용하고, 없으면 TextGrad/default 순서로 fallback한다."""
+    path = config.get("style_profile_path") or config.get("optimized_style_profile_path")
     if path and Path(path).exists():
         return Path(path).read_text(encoding="utf-8")
     return config.get("style_profile", BASE_STYLE_PROFILE)
@@ -33,7 +34,7 @@ class LocalizationExperiment(ExperimentBase):
             sample = row.to_dict()
             context_examples = retriever.retrieve(sample, self.config.get("top_k", 5)) if retriever else []
             context_text = build_context_examples_text(context_examples)
-            prompt = LOCALIZATION_PROMPT.format(style_profile=style_profile, context_examples=context_text)
+            prompt = LOCALIZATION_PROMPT.format(style_profile=style_profile, rag_example_rules=RAG_EXAMPLE_RULES, context_examples=context_text)
             pred = generator.generate_localization(sample, prompt, context_examples=context_examples)
 
             rows.append(

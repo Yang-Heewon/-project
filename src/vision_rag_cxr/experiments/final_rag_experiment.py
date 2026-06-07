@@ -10,14 +10,14 @@ from tqdm import tqdm
 from vision_rag_cxr.experiments.experiment_base import ExperimentBase
 from vision_rag_cxr.models.vlm_generator import build_generator
 from vision_rag_cxr.prompting.parser import parse_json_output
-from vision_rag_cxr.prompting.prompt_templates import BASE_STYLE_PROFILE, IMPRESSION_PROMPT
+from vision_rag_cxr.prompting.prompt_templates import BASE_STYLE_PROFILE, IMPRESSION_PROMPT, RAG_EXAMPLE_RULES
 from vision_rag_cxr.rag.prompt_context_builder import build_context_examples_text
-from vision_rag_cxr.rag.retriever_factory import build_retriever_config
-from vision_rag_cxr.rag.related_retriever import RelatedRetriever
+from vision_rag_cxr.rag.retriever_factory import build_retriever_for_experiment
 
 
 def _style_profile(config: dict) -> str:
-    path = config.get("optimized_style_profile_path")
+    """명시적 common prompt를 우선 사용하고, 없으면 TextGrad/default 순서로 fallback한다."""
+    path = config.get("style_profile_path") or config.get("optimized_style_profile_path")
     if path and Path(path).exists():
         return Path(path).read_text(encoding="utf-8")
     return config.get("style_profile", BASE_STYLE_PROFILE)
@@ -31,8 +31,7 @@ class FinalRAGExperiment(ExperimentBase):
         df = self.load_inference_set()
         style_profile = _style_profile(self.config)
 
-        retriever_cfg = build_retriever_config({**self.config, "rag_mode": "related"})
-        retriever = RelatedRetriever.from_config(retriever_cfg)
+        retriever = build_retriever_for_experiment({**self.config, "rag_mode": "related"})
         rows = []
 
         for _, row in tqdm(df.iterrows(), total=len(df), desc=self.config["experiment_name"]):
@@ -43,7 +42,7 @@ class FinalRAGExperiment(ExperimentBase):
                 ("vision_rag", retriever.retrieve(sample, self.config.get("top_k", 5))),
             ]:
                 context_text = build_context_examples_text(context_examples)
-                prompt = IMPRESSION_PROMPT.format(style_profile=style_profile, context_examples=context_text)
+                prompt = IMPRESSION_PROMPT.format(style_profile=style_profile, rag_example_rules=RAG_EXAMPLE_RULES, context_examples=context_text)
                 raw = generator.generate_impression(sample, prompt, context_examples=context_examples)
                 parsed, err = parse_json_output(raw)
                 rows.append(

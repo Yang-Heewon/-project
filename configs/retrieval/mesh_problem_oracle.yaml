@@ -1,0 +1,29 @@
+retrieval_name: mesh_problem_oracle
+retrieval_backend: mesh_problem_oracle
+related_backend: mesh_problem_oracle
+metadata_only: true
+
+top_k: 5
+use_image_embedding: false
+use_report_embedding: false
+use_label_vector: true
+use_anatomy_pathology_phrase: true
+
+# Controlled/oracle score = MeSH overlap + Problems overlap + phrase overlap (+ optional 14-label overlap).
+w_mesh: 0.45
+w_problem: 0.35
+w_phrase: 0.20
+w_label: 0.00
+min_mesh_problem_score: 0.0
+
+# Query-side fields. These are GT metadata fields, so this config is controlled/oracle only.
+query_mesh_source: mesh
+query_problem_source: problems
+query_phrase_source: anatomy_pathology_phrase
+
+# unrelated negative control can still use low label overlap if label vectors exist.
+unrelated_sampling_policy: low_label_overlap_random
+max_label_jaccard_for_unrelated: 0.05
+query_label_source: gt_chexbert
+
+output_dir: outputs/rag_mesh_problem_oracle

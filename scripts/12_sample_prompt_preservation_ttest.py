@@ -270,6 +270,18 @@ Rules:
 """
 
 
+def _load_style(default_style: str, style_file: str | None) -> tuple[str, str]:
+    """STYLE_PROFILE을 기본값 또는 외부 파일에서 읽는다.
+
+    TextGrad/Qwen critic이 새 prompt fragment를 저장하면 이 옵션으로 바로
+    baseline-vs-candidate 병변 보존 검정에 꽂아 넣을 수 있다.
+    """
+    if style_file:
+        path = Path(style_file)
+        return path.read_text(encoding="utf-8").strip(), str(path)
+    return default_style, "builtin"
+
+
 def _select_sample(df: pd.DataFrame, n: int, abnormal_fraction: float, seed: int) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     abnormal_mask = []
@@ -387,6 +399,8 @@ def main() -> None:
     parser.add_argument("--alpha", type=float, default=0.05)
     parser.add_argument("--min_samples", type=int, default=None)
     parser.add_argument("--max_new_tokens", type=int, default=256)
+    parser.add_argument("--base_style_file", default=None, help="baseline localization STYLE_PROFILE 파일. 없으면 builtin BASE_STYLE을 사용한다.")
+    parser.add_argument("--candidate_style_file", default=None, help="candidate/optimized localization STYLE_PROFILE 파일. 없으면 builtin PRESERVATION_STYLE을 사용한다.")
     args = parser.parse_args()
 
     out_dir = ensure_dir(args.out_dir)
@@ -426,8 +440,10 @@ def main() -> None:
         cfg["device_map"] = "auto"
     generator = MedGemmaGenerator(cfg)
 
-    base_prompt = _make_prompt(BASE_STYLE)
-    candidate_prompt = _make_prompt(PRESERVATION_STYLE)
+    base_style, base_style_source = _load_style(BASE_STYLE, args.base_style_file)
+    candidate_style, candidate_style_source = _load_style(PRESERVATION_STYLE, args.candidate_style_file)
+    base_prompt = _make_prompt(base_style)
+    candidate_prompt = _make_prompt(candidate_style)
 
     pred_rows = []
     score_rows = []
@@ -517,6 +533,8 @@ def main() -> None:
         "shard_index": int(args.shard_index),
         "sample_size_requested": "all_inference" if args.use_all_inference else args.sample_size,
         "seed": args.seed,
+        "base_style_source": base_style_source,
+        "candidate_style_source": candidate_style_source,
         "lesion_score_for_ttest": "per-sample abnormal-label F1 excluding No Finding",
         "paired_ttest_interpretation": "p>alpha means no statistically significant paired difference was detected in this pilot; it is not proof of equivalence.",
         "baseline_14label_metrics": _aggregate_metrics(y_true, y_base),

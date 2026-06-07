@@ -1,0 +1,19 @@
+retrieval_name: cxrclip_precomputed
+retrieval_backend: cxrclip_precomputed
+related_backend: cxrclip_precomputed
+
+database_path: /root/cxr-clip/rag_database_cxr-clip.pkl
+query_path: /root/cxr-clip/rag_test_query_cxr-clip.pkl
+image_root: /root/data/images/images_normalized
+embedding_column: embedding_vector
+top_k: 5
+
+# CXR-CLIP pickle rows are image-level. Keep one support UID per retrieved example.
+unique_uids: true
+exclude_same_uid: true
+query_view_policy: frontal_then_mean
+missing_query_policy: raise
+
+# No query-side GT labels/text are used in this retriever.
+query_label_source: none
+query_text_source: none

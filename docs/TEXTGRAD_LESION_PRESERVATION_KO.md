@@ -1,65 +1,78 @@
-# TextGrad Lesion Preservation Gate
+# TextGrad-Style Lesion Preservation
 
-목표는 TextGrad/Qwen critic으로 impression prompt를 개선하되, MedGemma 원래 병변 탐지 능력을 통계적으로 해치지 않는 prompt만 채택하는 것이다.
+이 repo에서 TextGrad는 model weight update가 아니다.
 
-## 왜 단순 p > 0.05가 부족한가
+목표:
 
-paired t-test에서 p > 0.05는 "차이가 없음을 증명"하는 것이 아니다. 표본이 작거나 variance가 크면 실제로 나빠져도 유의하지 않게 나올 수 있다.
-
-따라서 이 프로젝트에서는 margin을 정한 non-inferiority 또는 equivalence test를 쓴다.
-
-권장 기본값:
-
-```yaml
-lesion_preservation_gate:
-  enabled: true
-  mode: noninferiority
-  margin: 0.03
-  alpha: 0.05
+```text
+MedGemma weights: fixed
+optimized variable: STYLE_PROFILE text only
+critic: Qwen
+acceptance: lesion-preservation non-inferiority gate
 ```
 
-해석:
+## 왜 gate가 필요한가
 
-- baseline = MedGemma 기본 prompt의 병변 localization score
-- candidate = TextGrad optimized prompt의 병변 localization score
-- delta = candidate - baseline
-- non-inferiority H0: delta <= -0.03
-- 통과 조건: candidate가 baseline보다 평균 3 percentage point 이상 나빠졌다고 보기 어렵고, one-sided paired t-test를 통과해야 한다.
+보고서 문장을 더 깔끔하게 만드는 prompt가 병변 언급을 줄이거나 abnormal finding을 normal처럼 만들 수 있다.
+따라서 candidate prompt는 impression quality만 보면 안 되고, 같은 UID에서 lesion score가 baseline보다 유의하게 나빠지지 않는지 검사해야 한다.
 
-## production loop
+## 기본 검정
 
-1. baseline MedGemma prompt로 dev set localization 실행
-2. TextGrad/Qwen critic이 candidate STYLE_PROFILE 생성
-3. candidate STYLE_PROFILE로 같은 dev set impression 생성
-4. candidate STYLE_PROFILE로 같은 dev set localization 실행
-5. 같은 uid 순서로 baseline/candidate lesion score CSV 생성
-6. `evaluate_lesion_preservation_ttest()` 실행
-7. clinical metric과 lesion gate가 모두 통과하면 prompt 채택
+권장 설정:
 
-## score CSV 형식
-
-```csv
-uid,baseline_lesion_score,candidate_lesion_score
-1,1.0,1.0
-2,0.5,0.5
-3,0.0,0.0
+```text
+mode: noninferiority
+margin: 0.03
+alpha: 0.05
 ```
 
-score는 나중에 사용할 metric에 따라 바꿀 수 있다.
+의미:
 
-후보:
+```text
+H0: candidate - baseline <= -0.03
+H1: candidate - baseline > -0.03
+```
 
-- human audit bbox correctness: 0/1
-- pseudo/manual bbox IoU correctness: 0/1
-- lesion label F1 per case: 0~1
-- label + anatomy + bbox combined score: 0~1
+candidate가 baseline보다 평균 3 percentage point 이상 나빠졌다고 보기 어렵고 one-sided paired test를 통과하면 prompt를 보존 가능하다고 본다.
+
+## 실행
+
+```bash
+RUN_NAME=textgrad_full_inference_5gpu_epochs \
+MEDGEMMA_GPU_IDS=1,2,3,4,6 \
+CRITIC_GPU_IDS=1,3 \
+DEV_SET_SIZE=1022 \
+MAX_EPOCHS=3 \
+bash scripts/run_textgrad_dev100_prompt_epochs.sh
+```
+
+중요 산출물:
+
+```text
+outputs/textgrad_full_inference_5gpu_epochs/epoch_summary/textgrad_epoch_summary.csv
+outputs/textgrad_full_inference_5gpu_epochs/epoch_summary/best_epoch_report.json
+outputs/textgrad_full_inference_5gpu_epochs/epoch_summary/best_style_profile.txt
+```
+
+최종 style profile:
+
+```text
+configs/prompts/textgrad_full_inference_best_style_profile.txt
+```
 
 ## 코드 위치
 
-- gate function: `src/vision_rag_cxr/prompting/textgrad_optimizer.py`
-- prompt optimization runner: `src/vision_rag_cxr/experiments/prompt_optimization_experiment.py`
-- config: `configs/experiments/textgrad_prompt_optimization.yaml`
+```text
+scripts/12_sample_prompt_preservation_ttest.py
+scripts/13_merge_prompt_preservation_shards.py
+scripts/16_create_textgrad_dev_set.py
+scripts/17_rewrite_prompt_with_qwen_critic.py
+scripts/18_select_best_textgrad_epoch.py
+scripts/run_textgrad_dev100_prompt_epochs.sh
+src/vision_rag_cxr/prompting/textgrad_optimizer.py
+src/vision_rag_cxr/models/qwen_critic.py
+```
 
-## 중요한 설계
+## 최종 해석
 
-bbox prompt를 TextGrad가 직접 optimize하는 것이 아니다. localization prompt는 고정된 검사 도구처럼 사용한다. TextGrad는 impression용 STYLE_PROFILE을 바꾸고, 그 결과가 lesion localization 성능을 망치지 않는지 같은 dev uid에서 검정한다.
+이 프로젝트의 최종 TextGrad 결과는 "prompt가 크게 성능을 올렸다"보다 "병변 보존 gate를 통과한 prompt style을 선택했다"가 더 정확하다.

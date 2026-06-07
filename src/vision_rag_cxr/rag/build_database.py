@@ -57,7 +57,8 @@ def build_support_database(split_csv: str, config: dict) -> None:
         support = support.head(int(max_support_samples)).reset_index(drop=True)
         print(f"Using support subset for DB build: {len(support)} samples", flush=True)
 
-    encoder = build_vision_encoder(config)
+    metadata_only = bool(config.get("metadata_only", False)) or str(config.get("retrieval_backend", "")).lower() in {"mesh_problem", "mesh_problem_oracle"}
+    encoder = None if metadata_only else build_vision_encoder(config)
 
     support_rows = [row.to_dict() for _, row in support.iterrows()]
     metadata_rows = []
@@ -80,35 +81,41 @@ def build_support_database(split_csv: str, config: dict) -> None:
             }
         )
 
-    batch_size = int(config.get("batch_size", 32))
-    text_batch_size = int(config.get("text_batch_size", max(batch_size, 64)))
-    if hasattr(encoder, "encode_image_batch") and hasattr(encoder, "encode_text_batch"):
-        # BiomedCLIP처럼 batch inference가 가능한 encoder는 이 경로를 탄다.
-        print(f"Encoding support set with batched encoder: n={len(support_rows)}, batch_size={batch_size}", flush=True)
-        image_embeddings = encoder.encode_image_batch(support_rows, batch_size=batch_size)
-        text_embeddings = encoder.encode_text_batch([row.get("impression", "") for row in support_rows], batch_size=text_batch_size)
-    else:
-        image_embeddings = []
-        text_embeddings = []
-        for row in tqdm(support_rows, total=len(support_rows), desc="Encoding support set"):
-            emb = encoder.encode_sample(row)
-            image_embeddings.append(emb["image_embedding"])
-            text_embeddings.append(emb["text_embedding"])
-        image_embeddings = np.vstack(image_embeddings).astype("float32")
-        text_embeddings = np.vstack(text_embeddings).astype("float32")
-
-    label_vectors = np.vstack(label_vectors).astype("float32")
-
     out_dir = ensure_dir(config.get("output_dir", "outputs/rag"))
     index_dir = ensure_dir(Path(out_dir) / "faiss_index")
 
-    # 기본 retrieval index는 image embedding 기준으로 저장.
-    store = VectorStore(dim=image_embeddings.shape[1])
-    store.build(image_embeddings)
-    store.save(index_dir / "support.index")
+    label_vectors = np.vstack(label_vectors).astype("float32")
+    image_embeddings = None
+    text_embeddings = None
 
-    np.save(Path(out_dir) / "image_embeddings.npy", image_embeddings)
-    np.save(Path(out_dir) / "text_embeddings.npy", text_embeddings)
+    if metadata_only:
+        print(f"Building metadata-only support DB for controlled retrieval: n={len(support_rows)}", flush=True)
+    else:
+        batch_size = int(config.get("batch_size", 32))
+        text_batch_size = int(config.get("text_batch_size", max(batch_size, 64)))
+        if hasattr(encoder, "encode_image_batch") and hasattr(encoder, "encode_text_batch"):
+            # BiomedCLIP처럼 batch inference가 가능한 encoder는 이 경로를 탄다.
+            print(f"Encoding support set with batched encoder: n={len(support_rows)}, batch_size={batch_size}", flush=True)
+            image_embeddings = encoder.encode_image_batch(support_rows, batch_size=batch_size)
+            text_embeddings = encoder.encode_text_batch([row.get("impression", "") for row in support_rows], batch_size=text_batch_size)
+        else:
+            image_embeddings = []
+            text_embeddings = []
+            for row in tqdm(support_rows, total=len(support_rows), desc="Encoding support set"):
+                emb = encoder.encode_sample(row)
+                image_embeddings.append(emb["image_embedding"])
+                text_embeddings.append(emb["text_embedding"])
+            image_embeddings = np.vstack(image_embeddings).astype("float32")
+            text_embeddings = np.vstack(text_embeddings).astype("float32")
+
+        # 기본 retrieval index는 image embedding 기준으로 저장.
+        store = VectorStore(dim=image_embeddings.shape[1])
+        store.build(image_embeddings)
+        store.save(index_dir / "support.index")
+
+        np.save(Path(out_dir) / "image_embeddings.npy", image_embeddings)
+        np.save(Path(out_dir) / "text_embeddings.npy", text_embeddings)
+
     np.save(Path(out_dir) / "label_vectors.npy", label_vectors)
 
     meta = pd.DataFrame(metadata_rows)
@@ -126,11 +133,12 @@ def build_support_database(split_csv: str, config: dict) -> None:
         "# Support RAG DB summary",
         "",
         f"- support_count: {len(support)}",
-        f"- vision_encoder_name: {config.get('vision_encoder_name')}",
-        f"- image_embedding_dim: {image_embeddings.shape[1] if len(image_embeddings) else 0}",
+        f"- retrieval_backend: {config.get('retrieval_backend', config.get('retrieval_name'))}",
+        f"- vision_encoder_name: {config.get('vision_encoder_name') if not metadata_only else 'metadata_only'}",
+        f"- image_embedding_dim: {image_embeddings.shape[1] if image_embeddings is not None and len(image_embeddings) else 0}",
         f"- metadata_path: {metadata_path}",
         "",
         "## Leakage note",
-        "Final retrieval should use query image embeddings only unless a predicted, non-GT label source is configured.",
+        "For mesh_problem_oracle retrieval, query MeSH/Problems are used only as a controlled upper-bound experiment, not as final no-leakage Vision-RAG.",
     ]
     (Path(out_dir) / "db_summary.md").write_text("\n".join(summary), encoding="utf-8")

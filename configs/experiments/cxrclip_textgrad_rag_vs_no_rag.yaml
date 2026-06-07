@@ -1,0 +1,24 @@
+experiment_name: cxrclip_textgrad_rag_vs_no_rag
+task_type: impression
+
+generator_config: configs/models/medgemma_real.yaml
+retrieval_config: configs/retrieval/cxrclip_precomputed.yaml
+
+database_path: /root/cxr-clip/rag_database_cxr-clip.pkl
+query_path: /root/cxr-clip/rag_test_query_cxr-clip.pkl
+image_root: /root/data/images/images_normalized
+cxrclip_split_output_dir: outputs/cxrclip_precomputed
+split_csv: outputs/cxrclip_precomputed/split_seed_0.csv
+
+style_profile_path: configs/prompts/textgrad_full_inference_best_style_profile.txt
+prompt_version: textgrad_full_inference_cxrclip_precomputed_v1
+rag_mode: related
+top_k: 5
+seed: 0
+output_dir: outputs/cxrclip_textgrad_rag_vs_no_rag/final_rag_vs_no_rag
+
+# Set this for smoke runs. Leave empty for all CXR-CLIP query UIDs.
+max_inference_samples:
+
+comparison_labeler_backend: keyword_fallback
+uncertain_policy: u_one

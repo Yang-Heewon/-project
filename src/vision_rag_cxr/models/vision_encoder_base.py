@@ -1,4 +1,9 @@
-"""Vision encoder factory와 fallback encoder."""
+"""Minimal vision encoder factory.
+
+The curated repository keeps the final CXR-CLIP path as a precomputed
+retriever, so no train-time CLIP adapter is needed for the main experiments.
+DummyHashEncoder remains only for lightweight wiring checks.
+"""
 
 from __future__ import annotations
 
@@ -40,16 +45,8 @@ def build_vision_encoder(config: dict) -> BaseVisionEncoder:
     name = config.get("vision_encoder_name", "dummy_hash").lower()
     if name == "dummy_hash":
         return DummyHashEncoder(config)
-    if name == "medsiglip":
-        from vision_rag_cxr.models.medsiglip_encoder import MedSigLIPEncoder
-        return MedSigLIPEncoder(config)
-    if name == "medclip":
-        from vision_rag_cxr.models.medclip_encoder import MedCLIPEncoder
-        return MedCLIPEncoder(config)
-    if name == "biovil":
-        from vision_rag_cxr.models.biovil_encoder import BioViLEncoder
-        return BioViLEncoder(config)
-    if name == "chexzero":
-        from vision_rag_cxr.models.chexzero_encoder import CheXzeroEncoder
-        return CheXzeroEncoder(config)
-    raise ValueError(f"지원하지 않는 vision encoder입니다: {name}")
+    raise ValueError(
+        f"Unsupported vision encoder in the curated repo: {name}. "
+        "Use configs/retrieval/cxrclip_precomputed.yaml for the final CXR-CLIP path "
+        "or configs/retrieval/mesh_problem_oracle.yaml for the controlled oracle path."
+    )

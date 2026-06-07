@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Vision-RAG Controlled Experiment Report</title>
+<style>
+body { margin:0; font-family:Arial, sans-serif; background:#f5f7fb; color:#17202a; }
+header { padding:26px 32px; background:white; border-bottom:1px solid #d8dee9; }
+h1 { margin:0; font-size:26px; }
+.sub { color:#667085; margin-top:8px; }
+main { padding:24px 32px 48px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin:18px 0; }
+article { background:white; border:1px solid #d8dee9; border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+.panel { background:white; border:1px solid #d8dee9; border-radius:8px; padding:18px; margin:18px 0; }
+.metrics { border-collapse:collapse; width:100%; font-size:13px; }
+.metrics th,.metrics td { border-bottom:1px solid #e5e7eb; padding:8px; text-align:right; }
+.metrics th:first-child,.metrics td:first-child { text-align:left; }
+img { max-width:100%; border:1px solid #d8dee9; border-radius:8px; background:white; }
+code { background:#eef2f7; padding:2px 5px; border-radius:4px; }
+ul { line-height:1.6; }
+</style>
+</head>
+<body>
+<header>
+<h1>TextGrad Prompt + MeSH/Problems Controlled RAG 결과</h1>
+<div class="sub">run_root: <code>outputs/textgrad_full_prompt_mesh_problem_controlled_rag_5gpu</code></div>
+</header>
+<main>
+<section class="panel">
+<h2>핵심 요약</h2>
+<ul>
+<li>현재 RAG는 최종 image-embedding Vision-RAG가 아니라, GT MeSH/Problems를 쓰는 controlled/oracle retrieval이다.</li>
+<li>Prompt optimization은 full inference 1022개에서 lesion-preservation gate를 통과한 prompt를 사용했다.</li>
+<li>Final paired comparison은 No-RAG와 controlled RAG를 같은 UID에서 직접 비교한다.</li>
+<li>Final paired delta 평균: <b>0.3616</b>, improved/same/worse: <b>475/467/80</b></li>
+</ul>
+</section>
+<div class="cards"><article><b>image_only_localization</b><span>micro F1 0.123</span><span>abnormal F1 0.104</span></article><article><b>image_only_impression</b><span>micro F1 0.345</span><span>abnormal F1 0.405</span></article><article><b>unrelated_rag_localization</b><span>micro F1 0.102</span><span>abnormal F1 0.127</span></article><article><b>unrelated_rag_impression</b><span>micro F1 0.100</span><span>abnormal F1 0.151</span></article><article><b>related_rag_localization</b><span>micro F1 0.573</span><span>abnormal F1 0.653</span></article><article><b>related_rag_impression</b><span>micro F1 0.675</span><span>abnormal F1 0.767</span></article><article><b>final_no_rag</b><span>micro F1 0.345</span><span>abnormal F1 0.405</span></article><article><b>final_vision_rag</b><span>micro F1 0.675</span><span>abnormal F1 0.767</span></article></div>
+<section class="panel"><h2>Metric Table</h2><table border="1" class="dataframe metrics">
+  <thead>
+    <tr style="text-align: right;">
+      <th>micro_precision</th>
+      <th>micro_recall</th>
+      <th>micro_f1</th>
+      <th>macro_precision</th>
+      <th>macro_recall</th>
+      <th>macro_f1</th>
+      <th>subset_accuracy</th>
+      <th>labelwise_accuracy</th>
+      <th>hamming_loss</th>
+      <th>group</th>
+      <th>rows</th>
+      <th>unique_uids</th>
+      <th>mean_abnormal_f1</th>
+      <th>mean_bbox_validity</th>
+      <th>mean_retrieved_k</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0.1098</td>
+      <td>0.1393</td>
+      <td>0.1228</td>
+      <td>0.0917</td>
+      <td>0.2261</td>
+      <td>0.0565</td>
+      <td>0.0577</td>
+      <td>0.8532</td>
+      <td>0.1468</td>
+      <td>image_only_localization</td>
+      <td>1022</td>
+      <td>1022</td>
+      <td>0.1040</td>
+      <td>1.0000</td>
+      <td>0.0000</td>
+    </tr>
+    <tr>
+      <td>0.2937</td>
+      <td>0.4190</td>
+      <td>0.3453</td>
+      <td>0.1531</td>
+      <td>0.2575</td>
+      <td>0.1440</td>
+      <td>0.3376</td>
+      <td>0.8829</td>
+      <td>0.1171</td>
+      <td>image_only_impression</td>
+      <td>1022</td>
+      <td>1022</td>
+      <td>0.4051</td>
+      <td>1.0000</td>
+      <td>0.0000</td>
+    </tr>
+    <tr>
+      <td>0.0864</td>
+      <td>0.1251</td>
+      <td>0.1022</td>
+      <td>0.0538</td>
+      <td>0.0961</td>
+      <td>0.0438</td>
+      <td>0.0793</td>
+      <td>0.8380</td>
+      <td>0.1620</td>
+      <td>unrelated_rag_localization</td>
+      <td>1022</td>
+      <td>1022</td>
+      <td>0.1268</td>
+      <td>0.9971</td>
+      <td>5.0000</td>
+    </tr>
+    <tr>
+      <td>0.0798</td>
+      <td>0.1346</td>
+      <td>0.1002</td>
+      <td>0.0464</td>
+      <td>0.0755</td>
+      <td>0.0382</td>
+      <td>0.0998</td>
+      <td>0.8218</td>
+      <td>0.1782</td>
+      <td>unrelated_rag_impression</td>
+      <td>1022</td>
+      <td>1022</td>
+      <td>0.1514</td>
+      <td>1.0000</td>
+      <td>5.0000</td>
+    </tr>
+    <tr>
+      <td>0.5139</td>
+      <td>0.6474</td>
+      <td>0.5730</td>
+      <td>0.3371</td>
+      <td>0.5106</td>
+      <td>0.3634</td>
+      <td>0.5254</td>
+      <td>0.9289</td>
+      <td>0.0711</td>
+      <td>related_rag_localization</td>
+      <td>1022</td>
+      <td>1022</td>
+      <td>0.6528</td>
+      <td>0.9843</td>
+      <td>5.0000</td>
+    </tr>
+    <tr>
+      <td>0.6161</td>
+      <td>0.7469</td>
+      <td>0.6752</td>
+      <td>0.3411</td>
+      <td>0.5223</td>
+      <td>0.3619</td>
+      <td>0.6409</td>
+      <td>0.9470</td>
+      <td>0.0530</td>
+      <td>related_rag_impression</td>
+      <td>1022</td>
+      <td>1022</td>
+      <td>0.7667</td>
+      <td>1.0000</td>
+      <td>5.0000</td>
+    </tr>
+    <tr>
+      <td>0.2937</td>
+      <td>0.4190</td>
+      <td>0.3453</td>
+      <td>0.1531</td>
+      <td>0.2575</td>
+      <td>0.1440</td>
+      <td>0.3376</td>
+      <td>0.8829</td>
+      <td>0.1171</td>
+      <td>final_no_rag</td>
+      <td>1022</td>
+      <td>1022</td>
+      <td>0.4051</td>
+      <td>1.0000</td>
+      <td>0.0000</td>
+    </tr>
+    <tr>
+      <td>0.6161</td>
+      <td>0.7469</td>
+      <td>0.6752</td>
+      <td>0.3411</td>
+      <td>0.5223</td>
+      <td>0.3619</td>
+      <td>0.6409</td>
+      <td>0.9470</td>
+      <td>0.0530</td>
+      <td>final_vision_rag</td>
+      <td>1022</td>
+      <td>1022</td>
+      <td>0.7667</td>
+      <td>1.0000</td>
+      <td>5.0000</td>
+    </tr>
+  </tbody>
+</table></section>
+<section class="panel"><h2>Micro F1</h2><img src="micro_f1_bar.png"></section>
+<section class="panel"><h2>Mean Abnormal-label F1</h2><img src="abnormal_f1_bar.png"></section>
+<section class="panel"><h2>Final Paired Delta</h2><img src="final_delta_hist.png"></section>
+</main>
+</body>
+</html>

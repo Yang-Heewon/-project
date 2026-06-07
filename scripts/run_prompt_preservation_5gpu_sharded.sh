@@ -16,7 +16,8 @@ OUT_ROOT="${OUT_ROOT:-outputs/${RUN_NAME}/prompt_preservation_5gpu}"
 LOG_ROOT="${LOG_ROOT:-logs/${RUN_NAME}}"
 MARGIN="${MARGIN:-0.05}"
 MAX_NEW_TOKENS="${MAX_NEW_TOKENS:-256}"
-RUN_FAST_SMOKE="${RUN_FAST_SMOKE:-0}"
+BASE_STYLE_FILE="${BASE_STYLE_FILE:-}"
+CANDIDATE_STYLE_FILE="${CANDIDATE_STYLE_FILE:-}"
 CREATE_SPLIT="${CREATE_SPLIT:-1}"
 CHEXBERT_MERGED="${CHEXBERT_MERGED:-outputs/production/preprocessed/indiana_paired_samples_chexbert.csv}"
 PRODUCTION_SPLIT_DIR="${PRODUCTION_SPLIT_DIR:-outputs/production/splits}"
@@ -31,11 +32,7 @@ echo "NUM_SHARDS=${NUM_SHARDS}"
 echo "OUT_ROOT=${OUT_ROOT}"
 echo "LOG_ROOT=${LOG_ROOT}"
 echo "SPLIT_CSV=${SPLIT_CSV}"
-
-if [[ "${RUN_FAST_SMOKE}" == "1" ]]; then
-  echo "[fast smoke] start"
-  "${BASE_PY}" -u scripts/00_run_e2e_pipeline.py --config configs/pipeline/e2e_smoke.yaml 2>&1 | tee "${LOG_ROOT}/e2e_fast_smoke.log"
-fi
+echo "CANDIDATE_STYLE_FILE=${CANDIDATE_STYLE_FILE:-builtin_preservation_style}"
 
 if [[ "${CREATE_SPLIT}" == "1" ]]; then
   if [[ ! -f "${CHEXBERT_MERGED}" ]]; then
@@ -68,6 +65,13 @@ for idx in "${!GPU_ARRAY[@]}"; do
     export TOKENIZERS_PARALLELISM=false
     export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
     export MKL_NUM_THREADS="${MKL_NUM_THREADS:-4}"
+    style_args=()
+    if [[ -n "${BASE_STYLE_FILE}" ]]; then
+      style_args+=(--base_style_file "${BASE_STYLE_FILE}")
+    fi
+    if [[ -n "${CANDIDATE_STYLE_FILE}" ]]; then
+      style_args+=(--candidate_style_file "${CANDIDATE_STYLE_FILE}")
+    fi
     "${LLM_PY}" -u scripts/12_sample_prompt_preservation_ttest.py \
       --split_csv "${SPLIT_CSV}" \
       --generator_config "${GENERATOR_CONFIG}" \
@@ -77,7 +81,8 @@ for idx in "${!GPU_ARRAY[@]}"; do
       --shard_index "${idx}" \
       --skip_html \
       --margin "${MARGIN}" \
-      --max_new_tokens "${MAX_NEW_TOKENS}"
+      --max_new_tokens "${MAX_NEW_TOKENS}" \
+      "${style_args[@]}"
   ) 2>&1 | tee "${log_file}" &
   PIDS+=("$!")
 done

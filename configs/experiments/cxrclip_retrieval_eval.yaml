@@ -1,0 +1,15 @@
+experiment_name: cxrclip_retrieval_eval
+
+# Root-level copy requested for the CXR-CLIP RAG database.
+database_path: /root/cxr-clip/rag_database_cxr-clip.pkl
+query_path: /root/cxr-clip/rag_test_query_cxr-clip.pkl
+
+output_dir: outputs/cxrclip_retrieval_eval
+embedding_column: embedding_vector
+top_ks: [1, 3, 5, 10]
+exclude_same_uid: true
+normalize_embeddings: true
+batch_size: 128
+
+# Set this for smoke tests, e.g. 50. Leave null for the full query set.
+max_queries:

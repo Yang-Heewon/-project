@@ -1,0 +1,15 @@
+{
+  "run_root": "outputs/textgrad_full_prompt_mesh_problem_controlled_rag_5gpu",
+  "rag_db_summary": "# Support RAG DB summary\n\n- support_count: 2383\n- retrieval_backend: mesh_problem_oracle\n- vision_encoder_name: metadata_only\n- image_embedding_dim: 0\n- metadata_path: outputs/textgrad_full_prompt_mesh_problem_controlled_rag_5gpu/rag/support_metadata.parquet\n\n## Leakage note\nFor mesh_problem_oracle retrieval, query MeSH/Problems are used only as a controlled upper-bound experiment, not as final no-leakage Vision-RAG.",
+  "textgrad_epoch_summary_csv": "epoch,epoch_name,summary_path,style_path,n,baseline_mean,candidate_mean,delta_candidate_minus_baseline,paired_ttest_pvalue_two_sided,noninferiority_pvalue,lesion_preservation_pass,gate_reason,candidate_micro_f1,baseline_micro_f1,candidate_macro_f1,baseline_macro_f1,candidate_labelwise_accuracy,baseline_labelwise_accuracy,candidate_hamming_loss,baseline_hamming_loss\n0,epoch_00_candidate,outputs/textgrad_full_inference_5gpu_epochs/epoch_00_candidate/merged/sample_metric_summary.json,outputs/textgrad_full_inference_5gpu_epochs/styles/epoch_00_style_profile.txt,1022,0.577586036490146,0.577586036490146,0.0,,0.0,True,pass,0.4876886417791898,0.4876886417791898,0.1890169657857891,0.1890169657857891,0.9098406485882023,0.9098406485882023,0.0901593514117976,0.0901593514117976\n1,epoch_01_candidate,outputs/textgrad_full_inference_5gpu_epochs/epoch_01_candidate/merged/sample_metric_summary.json,outputs/textgrad_full_inference_5gpu_epochs/styles/epoch_01_style_profile.txt,1022,0.577586036490146,0.5806976671947317,0.003111630704585696,0.6564801701321042,3.497202527569243e-14,True,pass,0.5061324611610792,0.4876886417791898,0.22108203223032377,0.1890169657857891,0.915571708135309,0.9098406485882023,0.08442829186469109,0.0901593514117976\n2,epoch_02_candidate,outputs/textgrad_full_inference_5gpu_epochs/epoch_02_candidate/merged/sample_metric_summary.json,outputs/textgrad_full_inference_5gpu_epochs/styles/epoch_02_style_profile.txt,1022,0.577586036490146,0.5806976671947317,0.003111630704585696,0.6564801701321042,3.497202527569243e-14,True,pass,0.5061324611610792,0.4876886417791898,0.22108203223032377,0.1890169657857891,0.915571708135309,0.9098406485882023,0.08442829186469109,0.0901593514117976\n",
+  "final_delta": {
+    "n_pairs": 1022,
+    "mean_delta": 0.36161354952940084,
+    "median_delta": 0.0,
+    "improved_count": 475,
+    "same_count": 467,
+    "worse_count": 80
+  },
+  "metric_csv": "시각화/performance_metrics.csv",
+  "per_sample_csv": "시각화/per_sample_scores.csv"
+}

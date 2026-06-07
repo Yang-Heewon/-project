@@ -19,7 +19,7 @@ from vision_rag_cxr.utils.io import load_yaml
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--split_csv", type=str, required=True)
-    parser.add_argument("--config", type=str, default="configs/retrieval/hybrid_rag.yaml")
+    parser.add_argument("--config", type=str, default="configs/retrieval/mesh_problem_oracle.yaml")
     parser.add_argument("--out_dir", type=str, default=None)
     args = parser.parse_args()
 

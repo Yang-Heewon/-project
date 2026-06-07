@@ -1,10 +1,21 @@
 model_role: critic
 model_name: qwen35_9b
 model_name_or_path: Qwen/Qwen3.5-9B
+local_files_only: true
+trust_remote_code: true
+
+serve_backend: transformers   # options: transformers, placeholder, vllm, sglang
 device: cuda
-dtype: bfloat16
-quantization: null
-max_new_tokens: 1024
+device_map: auto
+attn_implementation: eager
+max_memory:
+  0: 10GiB
+  1: 10GiB
+dtype: float16
+quantization: 4bit
+load_in_4bit: true
+bnb_4bit_quant_type: nf4
+
+max_new_tokens: 256
 temperature: 0.2
 top_p: 0.9
-serve_backend: transformers   # options: transformers, vllm, sglang

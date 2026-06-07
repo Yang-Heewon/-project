@@ -60,6 +60,7 @@ class MedGemmaGenerator(BaseGenerator):
 
         model_kwargs: dict[str, Any] = {
             "local_files_only": local_files_only,
+            "low_cpu_mem_usage": bool(self.config.get("low_cpu_mem_usage", True)),
             "trust_remote_code": bool(self.config.get("trust_remote_code", False)),
         }
         if self.config.get("device_map", "auto"):
@@ -68,7 +69,20 @@ class MedGemmaGenerator(BaseGenerator):
         max_memory = self.config.get("max_memory")
         if isinstance(max_memory, dict) and max_memory:
             # CUDA_VISIBLE_DEVICES를 쓰면 여기의 0,1,2...는 visible GPU의 local id다.
-            model_kwargs["max_memory"] = {int(k) if str(k).isdigit() else k: v for k, v in max_memory.items()}
+            # Data-parallel shard mode에서는 프로세스당 GPU 1개만 보이므로 max_memory를 제거해
+            # 해당 GPU를 온전히 쓰게 한다. 여러 GPU가 보일 때만 visible local id 범위로 필터링한다.
+            visible_cuda = torch.cuda.device_count() if torch.cuda.is_available() else 0
+            if visible_cuda > 1:
+                filtered = {}
+                for k, v in max_memory.items():
+                    if str(k).isdigit():
+                        local_id = int(k)
+                        if local_id < visible_cuda:
+                            filtered[local_id] = v
+                    else:
+                        filtered[k] = v
+                if filtered:
+                    model_kwargs["max_memory"] = filtered
 
         quantization = str(self.config.get("quantization", "") or "").lower()
         load_in_4bit = bool(self.config.get("load_in_4bit", False)) or quantization in {"4bit", "bnb_4bit"}

@@ -11,6 +11,7 @@ __pycache__/
 .venv/
 venv/
 .cache/
+.ipynb_checkpoints/
 
 # Generated experiment artifacts
 outputs/
@@ -20,6 +21,7 @@ _trash_cleanup_*/
 # Large local data / model weights
 data/
 checkpoints/
+*.pkl
 *.pt
 *.pth
 *.ckpt
